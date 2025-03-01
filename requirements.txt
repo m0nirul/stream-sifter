@@ -1,0 +1,3 @@
+# Core dependencies
+
+# For real-time processing, standard library is used, but can add typing for type hints
