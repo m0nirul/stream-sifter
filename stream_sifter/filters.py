@@ -1,19 +1,28 @@
-class RuleBasedFilter:
-    """
-    Applies user-defined rules to streaming data.
-    Rules are passed as callables that receive a data item and return True/False.
-    """
-    def __init__(self, rules=None):
-        self.rules = rules or []
+from typing import Callable, Any, List
 
-    def add_rule(self, rule):
-        """Add a new rule to the filter."""
-        self.rules.append(rule)
+class FilterException(Exception):
+    pass
 
-    def filter(self, data_stream):
-        """
-        Generator that yields items from data_stream passing all rules.
-        """
-        for item in data_stream:
-            if all(rule(item) for rule in self.rules):
-                yield item
+class BaseFilter:
+    def __init__(self, rule: Callable[[Any], bool]):
+        self.rule = rule
+
+    def apply(self, data: Any) -> bool:
+        try:
+            return self.rule(data)
+        except Exception as e:
+            raise FilterException(f"Filter rule raised exception: {e}")
+
+class FilterChain:
+    def __init__(self, filters: List[BaseFilter]):
+        self.filters = filters
+
+    def filter(self, data: Any) -> bool:
+        for f in self.filters:
+            try:
+                if not f.apply(data):
+                    return False
+            except FilterException as e:
+                # Correctly propagate exceptions instead of failing silently now
+                raise
+        return True
