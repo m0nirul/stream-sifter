@@ -1,43 +1,55 @@
-# stream-sifter
+# Stream Sifter
 
-Stream Sifter is a lightweight Python library for efficient, customizable filtering of live data streams. It enables users to process and filter incoming data in real-time using pluggable, rule-based filters.
+A small library for efficient filtering of streaming data sources.
+
+## Features
+- Custom rule-based filters
+- Real-time data processing
+- Pluggable filter modules
 
 ## Installation
 
-To install the required dependencies:
-
-```
-pip install -r requirements.txt
+```bash
+pip install stream-sifter
 ```
 
-Or, if using Poetry, run:
-
-```
-poetry install
-```
-
-## Usage Example
-
-Here's a basic usage example:
+## Basic Usage
 
 ```python
-from stream_sifter import StreamSifter, FilterRule
+from stream_sifter.core import StreamProcessor
+from stream_sifter.filters import BaseFilter
 
-def is_even(data):
-	return isinstance(data, int) and data % 2 == 0
+class MyFilter(BaseFilter):
+    def filter(self, item):
+        return item.get('value', 0) > 10
 
-sifter = StreamSifter(rules=[FilterRule("even", is_even)])
+processor = StreamProcessor([MyFilter()])
+input_data = [
+    {'value': 5},
+    {'value': 12},
+    {'value': 8},
+    {'value': 22}
+]
 
-stream = [1, 2, 3, 4, 5, 8, 11, 12]
-filtered = sifter.process_stream(stream)
-print(filtered)
-# Output: [2, 4, 8, 12]
+for item in processor.filter_stream(input_data):
+    print(item)
+# Output:
+# {'value': 12}
+# {'value': 22}
 ```
 
-### Pluggable Filters
+## Pluggable Filters Example
 
-You can create custom filter modules and plug them into StreamSifter with minimal code. See the `stream_sifter/filters/` directory for examples.
+You can dynamically load filter plugins:
 
-## Contributing
+```python
+from stream_sifter.plugins import load_plugin_filter
 
-Pull requests are welcome!
+my_plugin = load_plugin_filter('my_plugin.FilterClass')
+processor = StreamProcessor([my_plugin()])
+
+# Filter your data stream as above
+```
+
+## Further Documentation
+Refer to the API documentation in `stream_sifter/filters.py` and `stream_sifter/plugins.py` for more detail on filter implementation and plugins.
