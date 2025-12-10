@@ -1,28 +1,25 @@
-from typing import Callable, Any, List
+from typing import Callable, Any, Dict
 
-class FilterException(Exception):
-    pass
-
-class BaseFilter:
-    def __init__(self, rule: Callable[[Any], bool]):
+class StreamFilter:
+    def __init__(self, rule: Callable[[Dict[str, Any]], bool]):
         self.rule = rule
 
-    def apply(self, data: Any) -> bool:
+    def apply(self, item: Dict[str, Any]) -> bool:
         try:
-            return self.rule(data)
-        except Exception as e:
-            raise FilterException(f"Filter rule raised exception: {e}")
+            return self.rule(item)
+        except (KeyError, AttributeError, TypeError):
+            # Return False if rule references missing attributes
+            return False
 
-class FilterChain:
-    def __init__(self, filters: List[BaseFilter]):
-        self.filters = filters
-
-    def filter(self, data: Any) -> bool:
-        for f in self.filters:
-            try:
-                if not f.apply(data):
-                    return False
-            except FilterException as e:
-                # Correctly propagate exceptions instead of failing silently now
-                raise
+class FilterModule:
+    def __init__(self):
+        self.filters = []
+    
+    def add_filter(self, filter_: StreamFilter):
+        self.filters.append(filter_)
+    
+    def apply_filters(self, item: Dict[str, Any]) -> bool:
+        for filter_ in self.filters:
+            if not filter_.apply(item):
+                return False
         return True
